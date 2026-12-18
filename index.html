@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17251f">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Worklog</title>
+<style>
+:root{color-scheme:light;--ink:#17251f;--muted:#66736c;--line:#e2e8e3;--paper:#f5f7f5;--green:#176b49;--pale:#e7f2eb;--red:#a43d36}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 16px calc(24px + env(safe-area-inset-bottom))}
+main{max-width:560px;margin:0 auto}.top{display:flex;justify-content:space-between;align-items:center;padding:18px 0 12px}.brand{font-weight:800;letter-spacing:.12em;font-size:14px}.date{color:var(--muted);font-size:13px}
+.card{background:white;border:1px solid var(--line);border-radius:18px;padding:18px;margin:12px 0;box-shadow:0 2px 8px #17251f08}
+.eyebrow{font-size:11px;letter-spacing:.1em;color:var(--muted);font-weight:700;text-transform:uppercase}
+.big{font-size:38px;font-weight:750;letter-spacing:-.04em;margin:6px 0}.muted{color:var(--muted)}.small{font-size:13px}
+button{border:0;border-radius:12px;padding:14px 16px;font:inherit;font-weight:650;cursor:pointer}
+.primary{background:var(--green);color:white}.secondary{background:var(--pale);color:var(--green)}.quiet{background:#f0f3f0;color:var(--ink)}.danger{background:#faeceb;color:var(--red)}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.actions button:only-child{grid-column:1/-1}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:#f6f8f6;border-radius:13px;padding:13px}.stat strong{display:block;font-size:23px;margin-top:5px}
+input{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:white;color:var(--ink)}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 6px}
+form .actions{margin-top:14px}.entry{padding:13px 0;border-top:1px solid var(--line)}.entry:first-child{border-top:0}.pill{font-size:12px;border-radius:99px;background:var(--pale);color:var(--green);padding:5px 9px}
+nav{display:flex;gap:8px;margin:14px 0}nav button{flex:1;padding:11px 8px;background:#e9eeea;color:var(--muted)}nav button.active{background:var(--ink);color:white}
+section[hidden]{display:none!important}.notice{font-size:12px;color:var(--muted);line-height:1.5}.hidden{display:none!important}
+hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+@media(min-width:500px){body{padding-top:24px}}
+</style>
+</head>
+<body><main>
+<header class="top"><div class="brand">WORKLOG</div><div class="date" id="todayLabel"></div></header>
+<nav><button class="active" data-tab="today">Today</button><button data-tab="history">History</button><button data-tab="settings">Settings</button></nav>
+
+<section id="today">
+ <div class="card">
+  <div class="eyebrow">Today's net hours</div><div class="big" id="todayHours">0h 00m</div>
+  <div class="muted small" id="todaySub">No time recorded yet</div>
+  <div class="actions" id="clockActions"></div>
+ </div>
+ <div class="card">
+  <div class="row"><div><div class="eyebrow">This week</div><div class="big" id="weekHours">0h 00m</div></div><div style="text-align:right"><div class="eyebrow">Over / under</div><div class="big" id="weekBalance">0h 00m</div></div></div>
+  <div class="muted small" id="weekSub"></div>
+  <hr>
+  <div class="statgrid">
+   <div class="stat"><div class="eyebrow">Cumulative balance</div><strong id="totalBalance">0h 00m</strong></div>
+   <div class="stat"><div class="eyebrow">Contracted / week</div><strong id="contractHours">28h</strong></div>
+  </div>
+ </div>
+ <div class="card"><div class="row"><strong>Today's sessions</strong><button class="quiet small" id="addManual">+ Add manually</button></div><div id="todaySessions" class="small muted" style="margin-top:10px">No sessions yet.</div></div>
+ <p class="notice">Hours are calculated as finish time minus start time minus recorded breaks. An open shift is not included in totals until you finish it.</p>
+</section>
+
+<section id="history" hidden>
+ <div class="card"><div class="row"><strong>Recent work days</strong><button class="secondary small" id="exportCsv">Export CSV</button></div><div id="historyList" style="margin-top:10px"></div></div>
+ <div class="card"><strong>Data backup</strong><p class="notice">Download a full backup of your entries and settings. Keep it somewhere safe, especially before changing phones or clearing Safari data.</p><button class="quiet" id="backup">Download backup</button><label for="restoreFile">Restore from backup</label><input type="file" id="restoreFile" accept="application/json"></div>
+</section>
+
+<section id="settings" hidden>
+ <div class="card">
+  <strong>Working pattern</strong>
+  <label for="weeklyHours">Contracted hours per week</label><input id="weeklyHours" type="number" min="0" max="168" step=".25" value="28">
+  <label for="weekStart">Week starts on</label><select id="weekStart" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font:inherit"><option value="1">Monday</option><option value="0">Sunday</option></select>
+  <label for="balanceStart">Cumulative balance starts from</label><input id="balanceStart" type="date">
+  <p class="notice">Weekly balance compares each week's net hours with the contracted weekly hours. Cumulative balance adds each completed week's surplus or deficit from the chosen start date. The current incomplete week is included pro-rata only in the weekly view? No: the weekly view compares against the full weekly contract.</p>
+  <button class="primary" id="saveSettings">Save settings</button>
+ </div>
+ <div class="card"><strong>About your data</strong><p class="notice">This first version stores data only in this browser on this device. It works offline once loaded, but browser data can be lost if Safari website data is cleared. Use backups regularly. It does not sync between devices.</p></div>
+</section>
+
+<dialog id="editDialog" style="border:0;border-radius:18px;padding:20px;width:min(92vw,460px);box-shadow:0 12px 50px #0003">
+ <form id="entryForm">
+  <div class="row"><strong id="formTitle">Work session</strong><button type="button" class="quiet" id="closeDialog">Close</button></div>
+  <input type="hidden" id="entryId">
+  <label for="entryDate">Date</label><input id="entryDate" type="date" required>
+  <label for="startTime">Start time</label><input id="startTime" type="time" required>
+  <label for="endTime">Finish time</label><input id="endTime" type="time" required>
+  <label for="breakMinutes">Break (minutes)</label><input id="breakMinutes" type="number" min="0" step="1" value="0">
+  <label for="entryNote">Note (optional)</label><input id="entryNote" type="text" maxlength="120" placeholder="e.g. get-in / show call">
+  <div class="actions"><button class="primary" type="submit">Save session</button><button class="danger hidden" type="button" id="deleteEntry">Delete</button></div>
+ </form>
+</dialog>
+
+<script>
+const KEY='worklog-v1';
+const $=id=>document.getElementById(id);
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const nowTime=()=>{const d=new Date();return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+let state=load();
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{entries:[],settings:{weeklyHours:28,weekStart:1,balanceStart:today()},open:null}}catch{return {entries:[],settings:{weeklyHours:28,weekStart:1,balanceStart:today()},open:null}}}
+function save(){localStorage.setItem(KEY,JSON.stringify(state));render()}
+function mins(t){const [h,m]=t.split(':').map(Number);return h*60+m}
+function duration(e){let n=mins(e.end)-mins(e.start);if(n<0)n+=1440;return Math.max(0,n-(+e.breakMinutes||0))}
+function fmt(n){const sign=n<0?'-':'',a=Math.abs(Math.round(n));return `${sign}${Math.floor(a/60)}h ${String(a%60).padStart(2,'0')}m`}
+function dateObj(s){return new Date(s+'T12:00:00')}
+function weekStartDate(s){const d=dateObj(s),start=+state.settings.weekStart;d.setDate(d.getDate()-((d.getDay()-start+7)%7));return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+function entriesFor(date){return state.entries.filter(e=>e.date===date)}
+function netForDate(date){return state.entries.filter(e=>e.date===date).reduce((a,e)=>a+duration(e),0)}
+function netBetween(a,b){return state.entries.filter(e=>e.date>=a&&e.date<=b).reduce((x,e)=>x+duration(e),0)}
+function endOfWeek(s){const d=dateObj(weekStartDate(s));d.setDate(d.getDate()+6);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+function balanceThrough(date){const start=state.settings.balanceStart||date; if(date<start)return 0;let total=0;let cursor=weekStartDate(start);const last=weekStartDate(date);while(cursor<=last){const d=dateObj(cursor);d.setDate(d.getDate()+6);const end=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;if(end>=start){const from=cursor<start?start:cursor;const to=end<date?end:date;const worked=netBetween(from,to);const expected=cursor<start||end>date?0:+state.settings.weeklyHours*60; // only completed, full weeks count
+if(end<=date)total+=worked-expected;}
+d.setDate(d.getDate()+1);cursor=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+return total}
+function render(){
+ const t=today();$('todayLabel').textContent=dateObj(t).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
+ const day=netForDate(t);$('todayHours').textContent=fmt(day);
+ $('todaySub').textContent=state.open?(state.open.date===t?`Started at ${state.open.start}`:'A shift is open on another date'):(state.entries.some(e=>e.date===t)?'Recorded net working time':'No time recorded yet');
+ const actions=$('clockActions');actions.innerHTML='';
+ if(!state.open){const b=document.createElement('button');b.className='primary';b.textContent='Start work';b.onclick=()=>{state.open={date:t,start:nowTime()};save()};actions.append(b)}
+ else {const b=document.createElement('button');b.className='primary';b.textContent='Finish work';b.onclick=()=>{openForm({date:state.open.date,start:state.open.start,end:nowTime(),breakMinutes:0,note:''},true)};actions.append(b);const c=document.createElement('button');c.className='quiet';c.textContent='Cancel clock';c.onclick=()=>{if(confirm('Cancel the open shift?')){state.open=null;save()}};actions.append(c)}
+ const ws=weekStartDate(t),we=endOfWeek(t),worked=netBetween(ws,t),target=+state.settings.weeklyHours*60,diff=worked-target;
+ $('weekHours').textContent=fmt(worked);$('weekBalance').textContent=(diff>0?'+':'')+fmt(diff);$('weekBalance').style.color=diff>=0?'var(--green)':'var(--red)';
+ $('weekSub').textContent=`${dateObj(ws).toLocaleDateString(undefined,{day:'numeric',month:'short'})} – ${dateObj(we).toLocaleDateString(undefined,{day:'numeric',month:'short'})} · ${fmt(target)} contracted`;
+ $('totalBalance').textContent=(balanceThrough(t)>=0?'+':'')+fmt(balanceThrough(t));$('contractHours').textContent=fmt(target);
+ const todays=entriesFor(t).sort((a,b)=>a.start.localeCompare(b.start));$('todaySessions').innerHTML='';
+ if(!todays.length)$('todaySessions').textContent='No sessions yet.';
+ todays.forEach(e=>$('todaySessions').append(entryNode(e)));
+ renderHistory();
+}
+function entryNode(e){const d=document.createElement('div');d.className='entry row';const left=document.createElement('div');left.innerHTML=`<strong>${e.start}–${e.end}</strong><div class="muted">${e.breakMinutes||0} min break${e.note?' · '+escapeHtml(e.note):''}</div>`;const right=document.createElement('div');right.style.textAlign='right';right.innerHTML=`<strong>${fmt(duration(e))}</strong><div class="muted">net</div>`;d.append(left,right);d.onclick=()=>openForm(e,false);d.style.cursor='pointer';return d}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderHistory(){const list=$('historyList');list.innerHTML='';const groups={};state.entries.forEach(e=>(groups[e.date]??=[]).push(e));const dates=Object.keys(groups).sort().reverse();if(!dates.length){list.textContent='No entries yet.';return}
+ dates.slice(0,45).forEach(date=>{const wrap=document.createElement('div');wrap.className='entry';const total=groups[date].reduce((s,e)=>s+duration(e),0);const head=document.createElement('div');head.className='row';head.innerHTML=`<strong>${dateObj(date).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</strong><span class="pill">${fmt(total)}</span>`;wrap.append(head);groups[date].sort((a,b)=>a.start.localeCompare(b.start)).forEach(e=>wrap.append(entryNode(e)));list.append(wrap)})}
+function openForm(e,isNew){$('entryId').value=e.id||'';$('entryDate').value=e.date;$('startTime').value=e.start;$('endTime').value=e.end;$('breakMinutes').value=e.breakMinutes||0;$('entryNote').value=e.note||'';$('formTitle').textContent=isNew?'Finish your shift':'Edit session';$('deleteEntry').classList.toggle('hidden',!e.id);$('editDialog').showModal()}
+function closeForm(){$('editDialog').close()}
+$('entryForm').onsubmit=ev=>{ev.preventDefault();const id=$('entryId').value;const e={id:id||crypto.randomUUID(),date:$('entryDate').value,start:$('startTime').value,end:$('endTime').value,breakMinutes:+$('breakMinutes').value||0,note:$('entryNote').value.trim()};if(e.breakMinutes>=((mins(e.end)-mins(e.start)+1440)%1440)){alert('Break must be shorter than the shift.');return}if(id)state.entries=state.entries.map(x=>x.id===id?e:x);else state.entries.push(e);if(state.open&&state.open.date===e.date&&state.open.start===e.start)state.open=null;closeForm();save()};
+$('closeDialog').onclick=closeForm;
+$('deleteEntry').onclick=()=>{const id=$('entryId').value;if(confirm('Delete this session?')){state.entries=state.entries.filter(e=>e.id!==id);closeForm();save()}};
+$('addManual').onclick=()=>openForm({date:today(),start:'09:00',end:'17:00',breakMinutes:0,note:''},true);
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));['today','history','settings'].forEach(id=>$(id).hidden=id!==b.dataset.tab)});
+$('weeklyHours').value=state.settings.weeklyHours;$('weekStart').value=state.settings.weekStart;$('balanceStart').value=state.settings.balanceStart||today();
+$('saveSettings').onclick=()=>{const n=+$('weeklyHours').value;if(!Number.isFinite(n)||n<0||n>168){alert('Enter contracted hours between 0 and 168.');return}state.settings={weeklyHours:n,weekStart:+$('weekStart').value,balanceStart:$('balanceStart').value||today()};save();alert('Settings saved.')};
+$('exportCsv').onclick=()=>{const rows=[['Date','Start','Finish','Break minutes','Net minutes','Net hours','Note'],...state.entries.slice().sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start)).map(e=>[e.date,e.start,e.end,e.breakMinutes||0,duration(e),(duration(e)/60).toFixed(2),e.note||''])];download('worklog.csv',rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n'),'text/csv')};
+$('backup').onclick=()=>download('worklog-backup.json',JSON.stringify(state,null,2),'application/json');
+$('restoreFile').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text());if(!Array.isArray(x.entries)||!x.settings)throw Error();if(confirm('Replace all current entries and settings with this backup?')){state=x;save();alert('Backup restored.')}}catch{alert('That file does not look like a valid Worklog backup.')}ev.target.value=''};
+function download(name,data,type){const a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
+render();
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</main></body></html>
