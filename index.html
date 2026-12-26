@@ -22,7 +22,6 @@ button:disabled{opacity:.5}
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px}.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:var(--panel2);border-radius:13px;padding:13px}.stat strong{display:block;font-size:21px;margin-top:5px}
 label{display:block;color:var(--muted);font-size:13px;margin:15px 0 7px}
 input,select{width:100%;padding:13px;border:1px solid var(--line);border-radius:11px;background:#111820;color:var(--ink);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:48px}
-input[type=time]{font-size:20px;min-height:54px; color-scheme:dark}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:16px}.actions button:only-child{grid-column:1/-1}
 .entry{padding:13px 0;border-top:1px solid var(--line)}.entry:first-child{border-top:0}.pill{font-size:12px;border-radius:99px;background:#263d34;color:var(--accent);padding:5px 9px;white-space:nowrap}
 .notice{font-size:12px;color:var(--muted);line-height:1.5}.hidden,section[hidden]{display:none!important}hr{border:0;border-top:1px solid var(--line);margin:15px 0}
@@ -31,6 +30,17 @@ input[type=time]{font-size:20px;min-height:54px; color-scheme:dark}
 dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:20px;width:min(92vw,460px);max-height:88vh;overflow:auto}
 dialog::backdrop{background:#000a}
 .weekrow{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-top:1px solid var(--line);font-size:14px}
+.wheel-trigger{width:100%;text-align:left;background:#111820;color:var(--ink);border:1px solid var(--line);min-height:54px;display:flex;align-items:center;justify-content:space-between;font-size:19px;font-weight:600}
+.wheel-trigger:after{content:'⌄';color:var(--muted);font-size:18px}
+#wheelDialog{padding:18px;width:min(94vw,420px)}
+.wheel-title{font-size:17px;font-weight:700;margin-bottom:14px}
+.wheel-columns{display:flex;justify-content:center;gap:8px;position:relative;padding:0 5px}
+.wheel-columns:before{content:'';position:absolute;left:0;right:0;top:80px;height:48px;background:#ffffff12;border-radius:10px;pointer-events:none}
+.wheel-column{height:208px;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;flex:1;max-width:110px;text-align:center;scrollbar-width:none;position:relative}
+.wheel-column::-webkit-scrollbar{display:none}
+.wheel-column .wheel-spacer{height:80px}.wheel-column .wheel-option{height:48px;display:flex;align-items:center;justify-content:center;scroll-snap-align:center;font-size:23px;color:var(--muted);font-variant-numeric:tabular-nums}
+.wheel-column .wheel-option.selected{color:var(--ink);font-weight:700}
+.wheel-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:15px}
 @media(min-width:500px){body{padding-top:24px}}
 </style>
 </head>
@@ -54,22 +64,23 @@ dialog::backdrop{background:#000a}
     <div class="actions"><button class="secondary" id="addManual">Enter hours manually</button></div>
   </div>
   <div class="card">
-    <div class="row">
-      <div><div class="eyebrow">This week</div><div class="big" id="weekHours">0h 00m</div></div>
-      <div style="text-align:right"><div class="eyebrow">Over / under</div><div class="big" id="weekBalance">0h 00m</div></div>
-    </div>
-    <div class="muted small" id="weekSub"></div>
-    <hr>
-    <div class="stat"><div class="eyebrow">Cumulative balance</div><strong id="totalBalance">0h 00m</strong></div>
-  </div>
-  <div class="card">
     <div class="row"><strong>Today's record</strong><button class="quiet small" id="clearToday">Clear today</button></div>
     <div id="todaySessions" class="small muted" style="margin-top:10px">No hours recorded today.</div>
   </div>
-  <p class="notice">Working time excludes lunch. A normal day records 7 net hours without inventing start, finish or lunch times. Manual entries use 10-minute increments.</p>
+  <p class="notice">Working time excludes lunch. A normal day records 7 net hours without inventing start, finish or lunch times.</p>
 </section>
 
 <section id="history" hidden>
+  <div class="card">
+    <div class="eyebrow">This week</div>
+    <div class="stats" style="margin-top:10px">
+      <div class="stat"><div class="eyebrow">Hours worked</div><strong id="historyWeekHours">0h 00m</strong></div>
+      <div class="stat"><div class="eyebrow">Over / under</div><strong id="historyWeekBalance">0h 00m</strong></div>
+    </div>
+    <div class="muted small" id="historyWeekSub" style="margin-top:10px"></div>
+    <hr><div class="eyebrow">Daily breakdown</div><div id="thisWeekDays" style="margin-top:8px"></div>
+    <hr><div class="row"><span class="muted small">Cumulative balance</span><strong id="historyTotalBalance">0h 00m</strong></div>
+  </div>
   <div class="card"><div class="row"><strong>Daily history</strong><button class="secondary small" id="exportCsv">Export CSV</button></div><div id="historyList" style="margin-top:10px"></div></div>
   <div class="card"><strong>Weekly history</strong><div id="weeklyHistory" style="margin-top:10px"></div></div>
   <div class="card"><strong>Data backup</strong><p class="notice">Download a full backup of your entries and settings. Keep it somewhere safe, especially before changing phones or clearing Safari data. This app stores data in this browser on this device; it does not sync between devices.</p><div class="actions"><button class="quiet" id="backup">Download backup</button><button class="quiet" id="restoreButton">Restore backup</button></div><input class="hidden" type="file" id="restoreFile" accept="application/json"></div>
@@ -95,13 +106,19 @@ dialog::backdrop{background:#000a}
   <div class="row"><strong id="formTitle">Enter working hours</strong><button type="button" class="quiet" id="closeDialog">Close</button></div>
   <input type="hidden" id="entryId">
   <label for="entryDate">Date</label><input id="entryDate" type="date" required>
-  <label for="startTime">Start time</label><input id="startTime" type="time" step="600" value="09:00" required>
-  <label for="endTime">Finish time</label><input id="endTime" type="time" step="600" value="17:00" required>
-  <label for="breakMinutes">Lunch / break duration</label><select id="breakMinutes"></select>
+  <label>Start time</label><button class="wheel-trigger" type="button" id="startWheel">9:00 AM</button><input type="hidden" id="startTime" value="09:00" required>
+  <label>Finish time</label><button class="wheel-trigger" type="button" id="endWheel">5:00 PM</button><input type="hidden" id="endTime" value="17:00" required>
+  <label>Lunch duration</label><button class="wheel-trigger" type="button" id="breakWheel">1h 00m</button><input type="hidden" id="breakMinutes" value="60">
   <label for="entryNote">Note (optional)</label><input id="entryNote" type="text" maxlength="120" placeholder="e.g. get-in / show call">
-  <p class="notice">Choose times in 10-minute increments. Net working time is finish minus start minus lunch.</p>
+  <p class="notice">Choose start and finish times, then lunch duration. Net working time is finish minus start minus lunch.</p>
   <div class="actions"><button class="primary" type="submit">Save hours</button><button class="danger hidden" type="button" id="deleteEntry">Delete entry</button></div>
 </form>
+</dialog>
+
+<dialog id="wheelDialog">
+  <div class="wheel-title" id="wheelTitle">Choose time</div>
+  <div class="wheel-columns" id="wheelColumns"></div>
+  <div class="wheel-actions"><button type="button" class="quiet" id="wheelCancel">Cancel</button><button type="button" class="primary" id="wheelOk">OK</button></div>
 </dialog>
 
 <script>
@@ -167,12 +184,6 @@ function render(){
   const day=netForDate(t), todays=entriesFor(t);
   $('todayHours').textContent=fmt(day);
   $('todaySub').textContent=todays.length?'Recorded net working time':'No time recorded yet';
-  const ws=weekStartDate(t),we=endOfWeek(t),worked=netBetween(ws,t),target=+state.settings.weeklyHours*60,diff=worked-target;
-  $('weekHours').textContent=fmt(worked);
-  $('weekBalance').textContent=(diff>0?'+':'')+fmt(diff);
-  $('weekBalance').style.color=diff>=0?'var(--accent)':'var(--red)';
-  $('weekSub').textContent=`${dateObj(ws).toLocaleDateString(undefined,{day:'numeric',month:'short'})} – ${dateObj(we).toLocaleDateString(undefined,{day:'numeric',month:'short'})} · ${fmt(target)} target`;
-  const total=balanceThrough(t);$('totalBalance').textContent=(total>0?'+':'')+fmt(total);$('totalBalance').style.color=total>=0?'var(--accent)':'var(--red)';
   const list=$('todaySessions');list.innerHTML='';
   if(!todays.length)list.textContent='No hours recorded today.';
   todays.forEach(e=>list.append(entryNode(e)));
@@ -193,6 +204,20 @@ function entryNode(e){
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function renderHistory(){
+  const t=today(),ws=weekStartDate(t),we=endOfWeek(t),worked=netBetween(ws,t),target=+state.settings.weeklyHours*60,diff=worked-target;
+  $('historyWeekHours').textContent=fmt(worked);
+  $('historyWeekBalance').textContent=(diff>0?'+':'')+fmt(diff);
+  $('historyWeekBalance').style.color=diff>=0?'var(--accent)':'var(--red)';
+  $('historyWeekSub').textContent=`${dateObj(ws).toLocaleDateString(undefined,{day:'numeric',month:'short'})} – ${dateObj(we).toLocaleDateString(undefined,{day:'numeric',month:'short'})} · ${fmt(target)} weekly target`;
+  const days=$('thisWeekDays');days.innerHTML='';
+  for(let i=0;i<=Math.min(6,Math.floor((dateObj(t)-dateObj(ws))/86400000));i++){
+    const d=dateObj(ws);d.setDate(d.getDate()+i);const key=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+    const total=netForDate(key),delta=total-(+state.settings.dailyHours*60),row=document.createElement('div');row.className='weekrow';
+    const label=d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
+    row.innerHTML=`<span>${label}${key===t?' · Today':''}</span><strong>${fmt(total)} <span style="color:${delta>=0?'var(--accent)':'var(--red)'}">${delta>=0?'+':''}${fmt(delta)}</span></strong>`;
+    days.append(row);
+  }
+  const totalBalance=balanceThrough(t);$('historyTotalBalance').textContent=(totalBalance>0?'+':'')+fmt(totalBalance);$('historyTotalBalance').style.color=totalBalance>=0?'var(--accent)':'var(--red)';
   const list=$('historyList');list.innerHTML='';
   const groups={};state.entries.forEach(e=>(groups[e.date]??=[]).push(e));
   const dates=Object.keys(groups).sort().reverse();
@@ -221,13 +246,49 @@ function renderHistory(){
 }
 function openForm(e,isNew){
   $('entryId').value=e.id||'';$('entryDate').value=e.date||today();
-  $('startTime').value=e.start||'09:00';$('endTime').value=e.end||'17:00';
-  $('breakMinutes').value=String(e.breakMinutes??60);$('entryNote').value=e.note||'';
+  setTimeField('start',e.start||'09:00');setTimeField('end',e.end||'17:00');setBreakField(e.breakMinutes??60);$('entryNote').value=e.note||'';
   $('formTitle').textContent=isNew?'Enter working hours':'Edit working hours';
   $('deleteEntry').classList.toggle('hidden',!e.id);$('editDialog').showModal();
 }
 function closeForm(){$('editDialog').close()}
-for(let m=0;m<=300;m+=10){const o=document.createElement('option');o.value=String(m);o.textContent=m===0?'No lunch':`${Math.floor(m/60)}h ${pad(m%60)}m`;if(m===60)o.selected=true;$('breakMinutes').append(o)}
+
+let wheelContext=null,wheelValues=[];
+function timeLabel(value){let n=mins(value),h=Math.floor(n/60),m=n%60,ap=h>=12?'PM':'AM',hh=h%12||12;return `${hh}:${pad(m)} ${ap}`}
+function setTimeField(which,value){$(which+'Time').value=value;$(which+'Wheel').textContent=timeLabel(value)}
+function setBreakField(value){$('breakMinutes').value=String(value);$('breakWheel').textContent=value===0?'No lunch':`${Math.floor(value/60)}h ${pad(value%60)}m`}
+function makeWheelColumn(items,selected,onChange){
+ const col=document.createElement('div');col.className='wheel-column';col.tabIndex=0;
+ const top=document.createElement('div');top.className='wheel-spacer';col.append(top);
+ items.forEach((item,i)=>{const el=document.createElement('div');el.className='wheel-option';el.textContent=item.label;el.dataset.index=i;col.append(el)});
+ const bottom=document.createElement('div');bottom.className='wheel-spacer';col.append(bottom);
+ const rowHeight=48;let timer;
+ const update=()=>{const idx=Math.max(0,Math.min(items.length-1,Math.round(col.scrollTop/rowHeight)));col.querySelectorAll('.wheel-option').forEach((el,i)=>el.classList.toggle('selected',i===idx));onChange(items[idx].value)};
+ col.addEventListener('scroll',()=>{clearTimeout(timer);timer=setTimeout(update,70)});
+ col.addEventListener('click',ev=>{const el=ev.target.closest('.wheel-option');if(el)col.scrollTo({top:+el.dataset.index*rowHeight,behavior:'smooth'})});
+ requestAnimationFrame(()=>{col.scrollTop=selected*rowHeight;update()});return col;
+}
+function openWheel(which){
+ wheelContext={which};const cols=$('wheelColumns');cols.innerHTML='';let current;
+ if(which==='break'){
+  current=+$('breakMinutes').value;wheelValues=[current];$('wheelTitle').textContent='Lunch duration';
+  const items=Array.from({length:31},(_,i)=>({value:i*10,label:i===0?'No lunch':`${Math.floor(i/6)}h ${pad((i%6)*10)}m`}));
+  cols.append(makeWheelColumn(items,current/10,v=>wheelValues[0]=v));
+ }else{
+  current=mins($(which+'Time').value);const hour=Math.floor(current/60),minute=current%60,ampm=hour>=12?1:0,h12=hour%12||12;
+  wheelValues=[h12,minute/10,ampm];$('wheelTitle').textContent=which==='start'?'Start time':'Finish time';
+  cols.append(makeWheelColumn(Array.from({length:12},(_,i)=>({value:i+1,label:String(i+1)})),h12-1,v=>wheelValues[0]=v));
+  cols.append(makeWheelColumn(Array.from({length:6},(_,i)=>({value:i*10,label:pad(i*10)})),minute/10,v=>wheelValues[1]=v));
+  cols.append(makeWheelColumn([{value:0,label:'AM'},{value:1,label:'PM'}],ampm,v=>wheelValues[2]=v));
+ }
+ $('wheelDialog').showModal();
+}
+$('startWheel').onclick=()=>openWheel('start');$('endWheel').onclick=()=>openWheel('end');$('breakWheel').onclick=()=>openWheel('break');
+$('wheelCancel').onclick=()=>$('wheelDialog').close();
+$('wheelOk').onclick=()=>{
+ if(wheelContext.which==='break')setBreakField(wheelValues[0]);
+ else{let h=wheelValues[0]%12+(wheelValues[2]?12:0);setTimeField(wheelContext.which,`${pad(h)}:${pad(wheelValues[1])}`)}
+ $('wheelDialog').close();
+};
 $('normalDay').onclick=()=>{
   const date=today();snapshot();
   state.entries=state.entries.filter(e=>e.date!==date);
@@ -242,7 +303,7 @@ $('entryForm').onsubmit=ev=>{
   const e={id:id||crypto.randomUUID(),date:$('entryDate').value,type:'manual',start:$('startTime').value,end:$('endTime').value,breakMinutes:+$('breakMinutes').value||0,note:$('entryNote').value.trim()};
   const shift=(mins(e.end)-mins(e.start)+1440)%1440;
   if(shift===0||e.breakMinutes>=shift){alert('Lunch must be shorter than the shift, and start and finish cannot be the same.');return}
-  if(!Number.isInteger(mins(e.start)/10)||!Number.isInteger(mins(e.end)/10)){alert('Choose times in 10-minute increments.');return}
+  if(mins(e.start)%10||mins(e.end)%10||e.breakMinutes%10){alert('Choose times in 10-minute increments.');return}
   if(!id&&entriesFor(e.date).length&&!confirm('Replace the existing records for this date with this manual entry?'))return;
   snapshot();
   if(id)state.entries=state.entries.map(x=>x.id===id?e:x);

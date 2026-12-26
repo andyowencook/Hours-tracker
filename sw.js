@@ -1,4 +1,4 @@
-const CACHE='worklog-shell-v2';
+const CACHE='worklog-shell-v3';
 const FILES=['./','./index.html','./manifest.webmanifest'];
 
 self.addEventListener('install',event=>{
