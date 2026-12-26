@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101419">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Worklog</title>
+<style>
+:root{color-scheme:dark;--bg:#101419;--panel:#1a2129;--panel2:#222c36;--line:#303b46;--ink:#f1f4f6;--muted:#a3afb9;--accent:#83d6b0;--accentInk:#10251d;--red:#ff8b86;--yellow:#f1c978}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 16px calc(26px + env(safe-area-inset-bottom))}
+main{max-width:560px;margin:0 auto}.top{display:flex;justify-content:space-between;align-items:center;padding:20px 0 10px}.brand{font-size:13px;font-weight:800;letter-spacing:.16em}.date{font-size:13px;color:var(--muted)}
+nav{display:flex;gap:7px;margin:12px 0 16px}nav button{flex:1;padding:11px 7px;background:var(--panel2);color:var(--muted);border:1px solid var(--line);border-radius:11px;font:600 14px inherit}nav button.active{background:var(--accent);color:var(--accentInk);border-color:var(--accent)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;margin:12px 0}
+.eyebrow{font-size:11px;letter-spacing:.11em;text-transform:uppercase;color:var(--muted);font-weight:750}
+.big{font-size:34px;font-weight:780;letter-spacing:-.04em;margin:5px 0}.muted{color:var(--muted)}.small{font-size:13px}
+button{border:0;border-radius:12px;padding:13px 15px;font:650 15px inherit;cursor:pointer}
+button:disabled{opacity:.5}
+.primary{background:var(--accent);color:var(--accentInk)}.secondary{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}.quiet{background:transparent;color:var(--muted);border:1px solid var(--line)}.danger{background:#482725;color:#ffd4d1}
+.normal{width:100%;padding:19px 16px;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:10px}.normal strong{font-size:17px;display:block}.normal span{font-size:13px;opacity:.8;display:block;margin-top:3px}.normal b{font-size:23px;white-space:nowrap}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:var(--panel2);border-radius:13px;padding:13px}.stat strong{display:block;font-size:21px;margin-top:5px}
+label{display:block;color:var(--muted);font-size:13px;margin:15px 0 7px}
+input,select{width:100%;padding:13px;border:1px solid var(--line);border-radius:11px;background:#111820;color:var(--ink);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:48px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:16px}.actions button:only-child{grid-column:1/-1}
+.entry{padding:13px 0;border-top:1px solid var(--line)}.entry:first-child{border-top:0}.pill{font-size:12px;border-radius:99px;background:#263d34;color:var(--accent);padding:5px 9px;white-space:nowrap}
+.notice{font-size:12px;color:var(--muted);line-height:1.5}.hidden,section[hidden]{display:none!important}hr{border:0;border-top:1px solid var(--line);margin:15px 0}
+#toast{position:sticky;bottom:12px;background:#263d34;color:#eafff4;border:1px solid #416b59;border-radius:13px;padding:12px 14px;margin:12px 0;display:none;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 8px 30px #0008}
+#toast button{padding:8px 12px;background:#d9f7e8;color:#123323;font-size:13px}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:20px;width:min(92vw,460px);max-height:88vh;overflow:auto}
+dialog::backdrop{background:#000a}
+.weekrow{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-top:1px solid var(--line);font-size:14px}
+.wheel-trigger{width:100%;text-align:left;background:#111820;color:var(--ink);border:1px solid var(--line);min-height:54px;display:flex;align-items:center;justify-content:space-between;font-size:19px;font-weight:600}
+.wheel-trigger:after{content:'⌄';color:var(--muted);font-size:18px}
+#wheelDialog{padding:18px;width:min(94vw,420px)}
+.wheel-title{font-size:17px;font-weight:700;margin-bottom:14px}
+.wheel-columns{display:flex;justify-content:center;gap:8px;position:relative;padding:0 5px}
+.wheel-columns:before{content:'';position:absolute;left:0;right:0;top:80px;height:48px;background:#ffffff12;border-radius:10px;pointer-events:none}
+.wheel-column{height:208px;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;flex:1;max-width:110px;text-align:center;scrollbar-width:none;position:relative}
+.wheel-column::-webkit-scrollbar{display:none}
+.wheel-column .wheel-spacer{height:80px}.wheel-column .wheel-option{height:48px;display:flex;align-items:center;justify-content:center;scroll-snap-align:center;font-size:23px;color:var(--muted);font-variant-numeric:tabular-nums}
+.wheel-column .wheel-option.selected{color:var(--ink);font-weight:700}
+.wheel-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:15px}
+.quick-entry .card{margin-top:10px}.quick-entry label{margin-top:16px}.quick-entry .wheel-trigger{min-height:64px;font-size:21px}.quick-entry .save-row{margin-top:18px}.quick-entry .normal-compact{width:100%;margin-top:10px;text-align:center;padding:12px}
+@media(min-width:500px){body{padding-top:24px}}
+</style>
+</head>
+<body><main>
+<header class="top"><div class="brand">WORKLOG</div><div class="date" id="todayLabel"></div></header>
+<nav>
+<button class="active" data-tab="today">Hours</button>
+<button data-tab="history">History</button>
+<button data-tab="settings">Settings</button>
+</nav>
+
+<section id="today">
+  <form id="quickEntryForm" class="quick-entry">
+    <div class="card">
+      <label for="quickDate">Date</label>
+      <input id="quickDate" type="date" required>
+      <label>Start time</label>
+      <button class="wheel-trigger" type="button" id="quickStartWheel">9:00 AM</button>
+      <input type="hidden" id="quickStartTime" value="09:00">
+      <label>Finish time</label>
+      <button class="wheel-trigger" type="button" id="quickEndWheel">5:00 PM</button>
+      <input type="hidden" id="quickEndTime" value="17:00">
+      <label>Lunch duration</label>
+      <button class="wheel-trigger" type="button" id="quickBreakWheel">1h 00m</button>
+      <input type="hidden" id="quickBreakMinutes" value="60">
+      <div class="row save-row">
+        <div><div class="eyebrow">Net working time</div><div class="big" id="quickNetHours">7h 00m</div></div>
+        <button class="primary" type="submit">Save hours</button>
+      </div>
+      <button class="secondary normal-compact" type="button" id="normalDay">Record a normal 7-hour day</button>
+    </div>
+  </form>
+</section>
+
+<section id="history" hidden>
+  <div class="card">
+    <div class="eyebrow">This week</div>
+    <div class="stats" style="margin-top:10px">
+      <div class="stat"><div class="eyebrow">Hours worked</div><strong id="historyWeekHours">0h 00m</strong></div>
+      <div class="stat"><div class="eyebrow">Over / under</div><strong id="historyWeekBalance">0h 00m</strong></div>
+    </div>
+    <div class="muted small" id="historyWeekSub" style="margin-top:10px"></div>
+    <hr><div class="eyebrow">Daily breakdown</div><div id="thisWeekDays" style="margin-top:8px"></div>
+    <hr><div class="row"><span class="muted small">Cumulative balance</span><strong id="historyTotalBalance">0h 00m</strong></div>
+  </div>
+  <div class="card"><div class="row"><strong>Daily history</strong><button class="secondary small" id="exportCsv">Export CSV</button></div><div id="historyList" style="margin-top:10px"></div></div>
+  <div class="card"><strong>Weekly history</strong><div id="weeklyHistory" style="margin-top:10px"></div></div>
+  <div class="card"><strong>Data backup</strong><p class="notice">Download a full backup of your entries and settings. Keep it somewhere safe, especially before changing phones or clearing Safari data. This app stores data in this browser on this device; it does not sync between devices.</p><div class="actions"><button class="quiet" id="backup">Download backup</button><button class="quiet" id="restoreButton">Restore backup</button></div><input class="hidden" type="file" id="restoreFile" accept="application/json"></div>
+</section>
+
+<section id="settings" hidden>
+  <div class="card">
+    <strong>Working pattern</strong>
+    <label for="weeklyHours">Contracted hours per week</label><input id="weeklyHours" type="number" min="0" max="168" step=".25" value="28">
+    <label for="dailyHours">Standard paid hours per day</label><input id="dailyHours" type="number" min="0" max="24" step=".25" value="7">
+    <label for="weekStart">Week starts on</label><select id="weekStart"><option value="1">Monday</option><option value="0">Sunday</option></select>
+    <label for="balanceStart">Cumulative balance starts from</label><input id="balanceStart" type="date">
+    <p class="notice">Weekly balance is hours recorded this week minus contracted weekly hours. Cumulative balance adds the surplus or deficit from completed weeks only, starting from the selected date. Lunch is excluded from all working-time totals.</p>
+    <button class="primary" id="saveSettings">Save settings</button>
+  </div>
+  <div class="card"><strong>About your data</strong><p class="notice">Your records are stored locally in this browser on this device. Export a backup regularly. Clearing Safari website data can erase them.</p></div>
+</section>
+
+<div id="toast"><span id="toastMessage">Saved.</span><button id="undoButton">Undo</button></div>
+
+<dialog id="editDialog">
+<form id="entryForm">
+  <div class="row"><strong id="formTitle">Enter working hours</strong><button type="button" class="quiet" id="closeDialog">Close</button></div>
+  <input type="hidden" id="entryId">
+  <label for="entryDate">Date</label><input id="entryDate" type="date" required>
+  <label>Start time</label><button class="wheel-trigger" type="button" id="startWheel">9:00 AM</button><input type="hidden" id="startTime" value="09:00" required>
+  <label>Finish time</label><button class="wheel-trigger" type="button" id="endWheel">5:00 PM</button><input type="hidden" id="endTime" value="17:00" required>
+  <label>Lunch duration</label><button class="wheel-trigger" type="button" id="breakWheel">1h 00m</button><input type="hidden" id="breakMinutes" value="60">
+  <label for="entryNote">Note (optional)</label><input id="entryNote" type="text" maxlength="120" placeholder="e.g. get-in / show call">
+  <p class="notice">Choose start and finish times, then lunch duration. Net working time is finish minus start minus lunch.</p>
+  <div class="actions"><button class="primary" type="submit">Save hours</button><button class="danger hidden" type="button" id="deleteEntry">Delete entry</button></div>
+</form>
+</dialog>
+
+<dialog id="wheelDialog">
+  <div class="wheel-title" id="wheelTitle">Choose time</div>
+  <div class="wheel-columns" id="wheelColumns"></div>
+  <div class="wheel-actions"><button type="button" class="quiet" id="wheelCancel">Cancel</button><button type="button" class="primary" id="wheelOk">OK</button></div>
+</dialog>
+
+<script>
+const KEY='worklog-v1';
+const $=id=>document.getElementById(id);
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const dateObj=s=>new Date(s+'T12:00:00');
+const pad=n=>String(n).padStart(2,'0');
+let state=load(), undoSnapshot=null, toastTimer=null;
+
+function defaultState(){return {entries:[],settings:{weeklyHours:28,dailyHours:7,weekStart:1,balanceStart:today()}}}
+function load(){
+  try{
+    const old=JSON.parse(localStorage.getItem(KEY));
+    if(!old)return defaultState();
+    old.entries=Array.isArray(old.entries)?old.entries:[];
+    old.settings={...defaultState().settings,...(old.settings||{})};
+    // Migrate the original prototype's entries and discard any unfinished clock-in.
+    old.entries=old.entries.map(e=>{
+      if(e.type==='standard')return e;
+      if(Number.isFinite(e.netMinutes))return e;
+      return {...e,type:'manual'};
+    });
+    delete old.open;
+    return old;
+  }catch{return defaultState()}
+}
+function save(){localStorage.setItem(KEY,JSON.stringify(state));render()}
+function mins(t){const [h,m]=t.split(':').map(Number);return h*60+m}
+function duration(e){
+  if(e.type==='standard'||Number.isFinite(e.netMinutes))return Math.max(0,+e.netMinutes||0);
+  let n=mins(e.end)-mins(e.start);if(n<0)n+=1440;
+  return Math.max(0,n-(+e.breakMinutes||0));
+}
+function fmt(n){const sign=n<0?'-':'',a=Math.abs(Math.round(n));return `${sign}${Math.floor(a/60)}h ${pad(a%60)}m`}
+function weekStartDate(s){const d=dateObj(s),start=+state.settings.weekStart;d.setDate(d.getDate()-((d.getDay()-start+7)%7));return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`}
+function endOfWeek(s){const d=dateObj(weekStartDate(s));d.setDate(d.getDate()+6);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`}
+function entriesFor(date){return state.entries.filter(e=>e.date===date)}
+function netForDate(date){return entriesFor(date).reduce((a,e)=>a+duration(e),0)}
+function netBetween(a,b){return state.entries.filter(e=>e.date>=a&&e.date<=b).reduce((x,e)=>x+duration(e),0)}
+function balanceThrough(date){
+  const start=state.settings.balanceStart||date;if(date<start)return 0;
+  let total=0,cursor=weekStartDate(start),last=weekStartDate(date);
+  while(cursor<=last){
+    const end=endOfWeek(cursor);
+    if(end<=date&&end>=start){
+      const from=cursor<start?start:cursor;
+      total+=netBetween(from,end)-(cursor<start?0:(+state.settings.weeklyHours*60));
+    }
+    const next=dateObj(cursor);next.setDate(next.getDate()+7);
+    cursor=`${next.getFullYear()}-${pad(next.getMonth()+1)}-${pad(next.getDate())}`;
+  }
+  return total;
+}
+function showToast(message,canUndo=true){
+  $('toastMessage').textContent=message;$('undoButton').hidden=!canUndo;$('toast').style.display='flex';
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').style.display='none',8000);
+}
+function snapshot(){undoSnapshot=JSON.stringify(state)}
+function undo(){if(!undoSnapshot)return;state=JSON.parse(undoSnapshot);undoSnapshot=null;$('toast').style.display='none';save()}
+function render(){
+  const t=today();$('todayLabel').textContent=dateObj(t).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'});if(!$('quickDate').value)$('quickDate').value=t;updateQuickNet();
+  renderHistory();
+}
+function entryNode(e){
+  const d=document.createElement('div');d.className='entry row';
+  const left=document.createElement('div'),right=document.createElement('div');right.style.textAlign='right';
+  if(e.type==='standard'||Number.isFinite(e.netMinutes)){
+    left.innerHTML='<strong>Standard day</strong><div class="muted">7-hour day · no times entered</div>';
+  }else{
+    left.innerHTML=`<strong>${escapeHtml(e.start)}–${escapeHtml(e.end)}</strong><div class="muted">${e.breakMinutes||0} min lunch${e.note?' · '+escapeHtml(e.note):''}</div>`;
+  }
+  right.innerHTML=`<strong>${fmt(duration(e))}</strong><div class="muted">net</div>`;
+  d.append(left,right);
+  if(e.type!=='standard'&&!Number.isFinite(e.netMinutes)){d.style.cursor='pointer';d.onclick=()=>openForm(e,false)}
+  return d;
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderHistory(){
+  const t=today(),ws=weekStartDate(t),we=endOfWeek(t),worked=netBetween(ws,t),target=+state.settings.weeklyHours*60,diff=worked-target;
+  $('historyWeekHours').textContent=fmt(worked);
+  $('historyWeekBalance').textContent=(diff>0?'+':'')+fmt(diff);
+  $('historyWeekBalance').style.color=diff>=0?'var(--accent)':'var(--red)';
+  $('historyWeekSub').textContent=`${dateObj(ws).toLocaleDateString(undefined,{day:'numeric',month:'short'})} – ${dateObj(we).toLocaleDateString(undefined,{day:'numeric',month:'short'})} · ${fmt(target)} weekly target`;
+  const days=$('thisWeekDays');days.innerHTML='';
+  for(let i=0;i<=Math.min(6,Math.floor((dateObj(t)-dateObj(ws))/86400000));i++){
+    const d=dateObj(ws);d.setDate(d.getDate()+i);const key=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+    const total=netForDate(key),delta=total-(+state.settings.dailyHours*60),row=document.createElement('div');row.className='weekrow';
+    const label=d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
+    row.innerHTML=`<span>${label}${key===t?' · Today':''}</span><strong>${fmt(total)} <span style="color:${delta>=0?'var(--accent)':'var(--red)'}">${delta>=0?'+':''}${fmt(delta)}</span></strong>`;
+    days.append(row);
+  }
+  const totalBalance=balanceThrough(t);$('historyTotalBalance').textContent=(totalBalance>0?'+':'')+fmt(totalBalance);$('historyTotalBalance').style.color=totalBalance>=0?'var(--accent)':'var(--red)';
+  const list=$('historyList');list.innerHTML='';
+  const groups={};state.entries.forEach(e=>(groups[e.date]??=[]).push(e));
+  const dates=Object.keys(groups).sort().reverse();
+  if(!dates.length)list.textContent='No entries yet.';
+  dates.slice(0,90).forEach(date=>{
+    const wrap=document.createElement('div');wrap.className='entry';
+    const total=groups[date].reduce((s,e)=>s+duration(e),0);
+    const expected=+state.settings.dailyHours*60;
+    const delta=total-expected;
+    const head=document.createElement('div');head.className='row';
+    head.innerHTML=`<strong>${dateObj(date).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</strong><span class="pill">${fmt(total)} · ${delta>=0?'+':''}${fmt(delta)}</span>`;
+    wrap.append(head);
+    groups[date].forEach(e=>wrap.append(entryNode(e)));
+    list.append(wrap);
+  });
+  const weekly=$('weeklyHistory');weekly.innerHTML='';
+  const weeks={};state.entries.forEach(e=>{const w=weekStartDate(e.date);(weeks[w]??=[]).push(e)});
+  const weekKeys=Object.keys(weeks).sort().reverse();
+  if(!weekKeys.length)weekly.textContent='No completed weeks yet.';
+  weekKeys.slice(0,30).forEach(w=>{
+    const end=endOfWeek(w),worked=netBetween(w,end),balance=worked-(+state.settings.weeklyHours*60);
+    const row=document.createElement('div');row.className='weekrow';
+    row.innerHTML=`<span>${dateObj(w).toLocaleDateString(undefined,{day:'numeric',month:'short'})} – ${dateObj(end).toLocaleDateString(undefined,{day:'numeric',month:'short'})}</span><strong>${fmt(worked)} <span style="color:${balance>=0?'var(--accent)':'var(--red)'}">${balance>=0?'+':''}${fmt(balance)}</span></strong>`;
+    weekly.append(row);
+  });
+}
+function openForm(e,isNew){
+  $('entryId').value=e.id||'';$('entryDate').value=e.date||today();
+  setTimeField('start',e.start||'09:00');setTimeField('end',e.end||'17:00');setBreakField(e.breakMinutes??60);$('entryNote').value=e.note||'';
+  $('formTitle').textContent=isNew?'Enter working hours':'Edit working hours';
+  $('deleteEntry').classList.toggle('hidden',!e.id);$('editDialog').showModal();
+}
+function closeForm(){$('editDialog').close()}
+
+let wheelContext=null,wheelValues=[];
+function timeLabel(value){let n=mins(value),h=Math.floor(n/60),m=n%60,ap=h>=12?'PM':'AM',hh=h%12||12;return `${hh}:${pad(m)} ${ap}`}
+function setTimeField(which,value){$(which+'Time').value=value;$(which+'Wheel').textContent=timeLabel(value)}
+function setBreakField(value){$('breakMinutes').value=String(value);$('breakWheel').textContent=value===0?'No lunch':`${Math.floor(value/60)}h ${pad(value%60)}m`}
+function makeWheelColumn(items,selected,onChange){
+ const col=document.createElement('div');col.className='wheel-column';col.tabIndex=0;
+ const top=document.createElement('div');top.className='wheel-spacer';col.append(top);
+ items.forEach((item,i)=>{const el=document.createElement('div');el.className='wheel-option';el.textContent=item.label;el.dataset.index=i;col.append(el)});
+ const bottom=document.createElement('div');bottom.className='wheel-spacer';col.append(bottom);
+ const rowHeight=48;let timer;
+ const update=()=>{const idx=Math.max(0,Math.min(items.length-1,Math.round(col.scrollTop/rowHeight)));col.querySelectorAll('.wheel-option').forEach((el,i)=>el.classList.toggle('selected',i===idx));onChange(items[idx].value)};
+ col.addEventListener('scroll',()=>{clearTimeout(timer);timer=setTimeout(update,70)});
+ col.addEventListener('click',ev=>{const el=ev.target.closest('.wheel-option');if(el)col.scrollTo({top:+el.dataset.index*rowHeight,behavior:'smooth'})});
+ requestAnimationFrame(()=>{col.scrollTop=selected*rowHeight;update()});return col;
+}
+function openWheel(which){
+ wheelContext={which};const cols=$('wheelColumns');cols.innerHTML='';let current;
+ if(which==='break'){
+  current=+$('breakMinutes').value;wheelValues=[current];$('wheelTitle').textContent='Lunch duration';
+  const items=Array.from({length:31},(_,i)=>({value:i*10,label:i===0?'No lunch':`${Math.floor(i/6)}h ${pad((i%6)*10)}m`}));
+  cols.append(makeWheelColumn(items,current/10,v=>wheelValues[0]=v));
+ }else{
+  current=mins($(which+'Time').value);const hour=Math.floor(current/60),minute=current%60,ampm=hour>=12?1:0,h12=hour%12||12;
+  wheelValues=[h12,minute/10,ampm];$('wheelTitle').textContent=which==='start'?'Start time':'Finish time';
+  cols.append(makeWheelColumn(Array.from({length:12},(_,i)=>({value:i+1,label:String(i+1)})),h12-1,v=>wheelValues[0]=v));
+  cols.append(makeWheelColumn(Array.from({length:6},(_,i)=>({value:i*10,label:pad(i*10)})),minute/10,v=>wheelValues[1]=v));
+  cols.append(makeWheelColumn([{value:0,label:'AM'},{value:1,label:'PM'}],ampm,v=>wheelValues[2]=v));
+ }
+ $('wheelDialog').showModal();
+}
+$('startWheel').onclick=()=>openWheel('start');$('endWheel').onclick=()=>openWheel('end');$('breakWheel').onclick=()=>openWheel('break');
+function setQuickTime(which,value){$('quick'+which+'Time').value=value;$('quick'+which+'Wheel').textContent=timeLabel(value);updateQuickNet()}
+function setQuickBreak(value){$('quickBreakMinutes').value=String(value);$('quickBreakWheel').textContent=value===0?'No lunch':`${Math.floor(value/60)}h ${pad(value%60)}m`;updateQuickNet()}
+function updateQuickNet(){const a=$('quickStartTime').value,b=$('quickEndTime').value;let shift=mins(b)-mins(a);if(shift<0)shift+=1440;const net=Math.max(0,shift-(+$('quickBreakMinutes').value||0));$('quickNetHours').textContent=fmt(net)}
+function openQuickWheel(which){
+  const current=which==='break'?+$('quickBreakMinutes').value:mins($('quick'+(which==='start'?'Start':'End')+'Time').value);
+  wheelContext={which:'quick-'+which};const cols=$('wheelColumns');cols.innerHTML='';
+  if(which==='break'){
+    wheelValues=[current];$('wheelTitle').textContent='Lunch duration';
+    const items=Array.from({length:31},(_,i)=>({value:i*10,label:i===0?'No lunch':`${Math.floor(i/6)}h ${pad((i%6)*10)}m`}));
+    cols.append(makeWheelColumn(items,current/10,v=>wheelValues[0]=v));
+  }else{
+    const hour=Math.floor(current/60),minute=current%60,ampm=hour>=12?1:0,h12=hour%12||12;wheelValues=[h12,minute/10,ampm];$('wheelTitle').textContent=which==='start'?'Start time':'Finish time';
+    cols.append(makeWheelColumn(Array.from({length:12},(_,i)=>({value:i+1,label:String(i+1)})),h12-1,v=>wheelValues[0]=v));
+    cols.append(makeWheelColumn(Array.from({length:6},(_,i)=>({value:i*10,label:pad(i*10)})),minute/10,v=>wheelValues[1]=v));
+    cols.append(makeWheelColumn([{value:0,label:'AM'},{value:1,label:'PM'}],ampm,v=>wheelValues[2]=v));
+  }
+  $('wheelDialog').showModal();
+}
+$('quickStartWheel').onclick=()=>openQuickWheel('start');$('quickEndWheel').onclick=()=>openQuickWheel('end');$('quickBreakWheel').onclick=()=>openQuickWheel('break');
+$('quickDate').value=today();
+$('quickDate').onchange=()=>{
+ const found=entriesFor($('quickDate').value).find(e=>e.type!=='standard'&&!Number.isFinite(e.netMinutes));
+ if(found){setQuickTime('Start',found.start);setQuickTime('End',found.end);setQuickBreak(found.breakMinutes||0)}
+ else{setQuickTime('Start','09:00');setQuickTime('End','17:00');setQuickBreak(60)}
+};
+$('quickDate').onchange();
+$('quickEntryForm').onsubmit=ev=>{
+ ev.preventDefault();const date=$('quickDate').value,start=$('quickStartTime').value,end=$('quickEndTime').value,breakMinutes=+$('quickBreakMinutes').value||0;
+ let shift=mins(end)-mins(start);if(shift<0)shift+=1440;
+ if(!date||shift===0||breakMinutes>=shift){alert('Lunch must be shorter than the shift, and start and finish cannot be the same.');return}
+ snapshot();state.entries=state.entries.filter(e=>e.date!==date);state.entries.push({id:crypto.randomUUID(),date,type:'manual',start,end,breakMinutes,note:''});save();showToast('Hours saved. Undo?',true);
+};
+$('wheelOk').onclick=()=>{
+ if(wheelContext.which==='break')setBreakField(wheelValues[0]);
+ else if(wheelContext.which==='start'||wheelContext.which==='end'){let h=wheelValues[0]%12+(wheelValues[2]?12:0);setTimeField(wheelContext.which,`${pad(h)}:${pad(wheelValues[1])}`)}
+ else if(wheelContext.which==='quick-break')setQuickBreak(wheelValues[0]);
+ else if(wheelContext.which?.startsWith('quick-')){const which=wheelContext.which.slice(6);let h=wheelValues[0]%12+(wheelValues[2]?12:0);setQuickTime(which==='start'?'Start':'End',`${pad(h)}:${pad(wheelValues[1])}`)}
+ $('wheelDialog').close();
+};
+$('wheelCancel').onclick=()=>$('wheelDialog').close();
+$('normalDay').onclick=()=>{
+  const date=$('quickDate').value||today();snapshot();
+  state.entries=state.entries.filter(e=>e.date!==date);
+  state.entries.push({id:crypto.randomUUID(),date,type:'standard',netMinutes:420,note:''});
+  save();showToast('Standard 7-hour day recorded. Undo?',true);
+};
+$('undoButton').onclick=undo;
+$('entryForm').onsubmit=ev=>{
+  ev.preventDefault();
+  const id=$('entryId').value;
+  const e={id:id||crypto.randomUUID(),date:$('entryDate').value,type:'manual',start:$('startTime').value,end:$('endTime').value,breakMinutes:+$('breakMinutes').value||0,note:$('entryNote').value.trim()};
+  const shift=(mins(e.end)-mins(e.start)+1440)%1440;
+  if(shift===0||e.breakMinutes>=shift){alert('Lunch must be shorter than the shift, and start and finish cannot be the same.');return}
+  if(mins(e.start)%10||mins(e.end)%10||e.breakMinutes%10){alert('Choose times in 10-minute increments.');return}
+  if(!id&&entriesFor(e.date).length&&!confirm('Replace the existing records for this date with this manual entry?'))return;
+  snapshot();
+  if(id)state.entries=state.entries.map(x=>x.id===id?e:x);
+  else {state.entries=state.entries.filter(x=>x.date!==e.date);state.entries.push(e)}
+  closeForm();save();showToast('Hours saved. Undo?',true);
+};
+$('closeDialog').onclick=closeForm;
+$('deleteEntry').onclick=()=>{
+  const id=$('entryId').value;if(!confirm('Delete this entry?'))return;
+  snapshot();state.entries=state.entries.filter(e=>e.id!==id);closeForm();save();showToast('Entry deleted. Undo?',true);
+};
+
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));
+  ['today','history','settings'].forEach(id=>$(id).hidden=id!==b.dataset.tab);
+});
+$('weeklyHours').value=state.settings.weeklyHours;$('dailyHours').value=state.settings.dailyHours;$('weekStart').value=state.settings.weekStart;$('balanceStart').value=state.settings.balanceStart||today();
+$('saveSettings').onclick=()=>{
+  const weekly=+$('weeklyHours').value,daily=+$('dailyHours').value;
+  if(!Number.isFinite(weekly)||weekly<0||weekly>168||!Number.isFinite(daily)||daily<0||daily>24){alert('Check the contracted weekly and daily hours.');return}
+  state.settings={weeklyHours:weekly,dailyHours:daily,weekStart:+$('weekStart').value,balanceStart:$('balanceStart').value||today()};
+  save();showToast('Settings saved.',false);
+};
+$('exportCsv').onclick=()=>{
+  const rows=[['Date','Entry type','Start','Finish','Lunch minutes','Net minutes','Net hours','Note'],
+  ...state.entries.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(e=>[e.date,e.type||'manual',e.start||'',e.end||'',e.breakMinutes||0,duration(e),(duration(e)/60).toFixed(2),e.note||''])];
+  download('worklog.csv',rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n'),'text/csv');
+};
+$('backup').onclick=()=>download('worklog-backup.json',JSON.stringify(state,null,2),'application/json');
+$('restoreButton').onclick=()=>$('restoreFile').click();
+$('restoreFile').onchange=async ev=>{
+  const f=ev.target.files[0];if(!f)return;
+  try{const x=JSON.parse(await f.text());if(!Array.isArray(x.entries)||!x.settings)throw Error();
+    if(confirm('Replace all current entries and settings with this backup?')){snapshot();state=x;save();showToast('Backup restored. Undo?',true)}
+  }catch{alert('That file does not look like a valid Worklog backup.')}
+  ev.target.value='';
+};
+function download(name,data,type){const a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
+render();
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</main></body></html>
